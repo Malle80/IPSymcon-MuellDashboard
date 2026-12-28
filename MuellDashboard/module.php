@@ -319,7 +319,7 @@ class MuellDashboard extends IPSModule
         }
         $background = $this->ReadPropertyBoolean('TransparentBackground') ? 'transparent' : '#000';
         $this->SetValue('HTML', $this->BuildBox($icons, $background, 10));
-        $this->SetValue('HTMLGross', $this->BuildBox($icons, $background, 40));
+        $this->SetValue('HTMLGross', $this->BuildBox($icons, $background, 20));
         $this->SetValue('AnzeigeAktiv', $icons !== '');
         $info = $preview ? 'Bildtest für 30 Sekunden' : ($next ? 'Nächste Abholung am ' . date('d.m.Y', strtotime($next)) : 'Keine kommenden Tonnen im Speicher');
         $this->SetValue('AnzeigeInfo', $missing ? 'Bild fehlt oder defekt: ' . implode(', ', $missing) : $info);
