@@ -255,6 +255,21 @@ class MuellDashboard extends IPSModule
 
         return 'sonstig';
     }
+    private function ReadBinImageDataUri(string $fileName): string
+    {
+        $path = __DIR__ . '/media/' . $fileName;
+        if (!is_file($path) || !is_readable($path)) {
+            return '';
+        }
+
+        $bytes = file_get_contents($path);
+        if ($bytes === false || $bytes === '') {
+            return '';
+        }
+
+        return 'data:image/webp;base64,' . base64_encode($bytes);
+    }
+
     private function RenderDashboard()
     {
         $events = json_decode($this->ReadAttributeString('Events'), true);
@@ -284,7 +299,7 @@ class MuellDashboard extends IPSModule
             $daysUntil = (int)floor(($eventTime - $today) / 86400);
             $type = (string)($event['type'] ?? 'sonstig');
 
-            // Glas und LVP werden gemeinsam abgeholt: nur gelbe Tonne anzeigen.
+            // Glas und LVP werden gemeinsam abgeholt: nur ein gelbes Symbol zeigen.
             if ($type === 'glas' || $type === 'lvp') {
                 $type = 'lvp';
             }
@@ -296,39 +311,54 @@ class MuellDashboard extends IPSModule
 
         $this->SetValue('AnzeigeAktiv', count($visibleTypes) > 0);
 
+        // Die echten Bilddateien werden lokal aus dem Modulverzeichnis gelesen
+        // und als Data-URI eingebettet. Dadurch benötigt IPSView keinen Zugriff
+        // auf einen externen Bildserver.
+        $blackImage = $this->ReadBinImageDataUri('tonne-schwarz.webp');
+        $yellowImage = $this->ReadBinImageDataUri('tonne-gelb.webp');
+
         $html = '<!doctype html><html lang="de"><head><meta charset="utf-8">';
         $html .= '<meta name="viewport" content="width=device-width, initial-scale=1">';
         $html .= '<style>
             *{box-sizing:border-box}
-            html,body{width:100px;max-width:100px;margin:0;padding:0;overflow:hidden;background:transparent;color:#f5f5f5;font-family:Arial,sans-serif}
-            .wrap{width:100px;max-width:100px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:2px;background:transparent}
-            .binitem{width:100px;height:64px;display:flex;align-items:center;justify-content:center;padding:2px;background:transparent;border:0}
-            .bin{position:relative;flex:0 0 42px;width:42px;height:54px;border-radius:5px 5px 8px 8px;background:var(--bin);box-shadow:inset -7px 0 0 rgba(0,0,0,.18),0 2px 3px rgba(0,0,0,.18)}
-            .bin:before{content:"";position:absolute;left:-4px;top:-6px;width:50px;height:7px;border-radius:4px;background:var(--lid)}
-            .bin:after{content:"";position:absolute;left:12px;top:12px;width:4px;height:32px;border-radius:2px;background:rgba(255,255,255,.35);box-shadow:12px 0 0 rgba(255,255,255,.22)}
-            .bio{--bin:#238b45;--lid:#43b765}
-            .papier{--bin:#238b45;--lid:#43b765}
-            .rest{--bin:#17191c;--lid:#35383d}
-            .lvp{--bin:#efc928;--lid:#ffe35a}
-            .schadstoff{--bin:#8b4da9;--lid:#aa70c1}
-            .sonstig{--bin:#72777d;--lid:#969ba0}
+            html,body{width:100px;max-width:100px;margin:0;padding:0;overflow:hidden;background:transparent!important}
+            body{background:transparent!important}
+            .wrap{width:100px;max-width:100px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;background:transparent}
+            .binitem{width:100px;height:68px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;background:transparent;border:0}
+            .bin-image{display:block;width:48px;height:66px;object-fit:contain;background:transparent}
+            /* Bio und Papier verwenden die grüne Tonne. Das gelbe Bild wird
+               farblich in Grün umgewandelt; dunkle Räder und Konturen bleiben dunkel. */
+            .bin-image.green{filter:hue-rotate(62deg) saturate(1.05)}
             .blink{animation:binblink 1s steps(2,start) infinite}
             @keyframes binblink{to{opacity:.28}}
-            .empty{display:none}
         </style></head><body><div class="wrap">';
 
-        // Nur Tonnenbilder darstellen, ohne Text oder zusätzliche Karten.
-        // Bei keinem anstehenden Termin bleibt die HTMLBox transparent und leer.
         if (count($visibleTypes) > 0) {
-            // Feste Reihenfolge; jedes Symbol erscheint nur einmal.
+            // Feste Reihenfolge; pro Tonnenart nur ein Bild anzeigen.
             $order = ['rest', 'bio', 'papier', 'lvp', 'schadstoff', 'sonstig'];
+
             foreach ($order as $type) {
                 if (!array_key_exists($type, $visibleTypes)) {
                     continue;
                 }
 
+                $image = '';
+                $imageClass = '';
+                if ($type === 'rest' && $blackImage !== '') {
+                    $image = $blackImage;
+                } elseif (($type === 'bio' || $type === 'papier') && $yellowImage !== '') {
+                    $image = $yellowImage;
+                    $imageClass = ' green';
+                } elseif ($type === 'lvp' && $yellowImage !== '') {
+                    $image = $yellowImage;
+                } else {
+                    // Für weitere, nicht standardisierte Fraktionen vorerst
+                    // kein Symbol anzeigen statt ein falsches Tonnenbild zu zeigen.
+                    continue;
+                }
+
                 $blinkClass = $visibleTypes[$type] <= $blinkDays ? ' blink' : '';
-                $html .= '<div class="binitem"><div class="bin ' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . $blinkClass . '"></div></div>';
+                $html .= '<div class="binitem"><img class="bin-image' . $imageClass . $blinkClass . '" src="' . $image . '" alt=""></div>';
             }
         }
 
