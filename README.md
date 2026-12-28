@@ -9,7 +9,7 @@ Das Modul lädt den individuellen AVL-Abfuhrkalender als iCalendar-Datei (ICS), 
 - Jede Tonne erhält unabhängig von der Anzahl 25 × 40 px und behält ihre Proportionen.
 - Der Hintergrund ist standardmäßig schwarz oder per Checkbox transparent und es werden keine Beschriftungen oder Datumsangaben eingeblendet.
 - Die Bio-Tonne wird braun dargestellt, Papier grün, Restmüll schwarz und LVP/Glas gelb.
-- Optional kann per Checkbox aktiviert werden, dass ein Symbol ausschließlich am eigentlichen Abholtag blinkt.
+- Optional kann per Checkbox aktiviert werden, dass ein Symbol ausschließlich am Abholtag alle 2,4 Sekunden sanft aus- und wieder eingeblendet wird.
 
 Die Tonnenbilder liegen lokal im Modulordner unter `MuellDashboard/media/`. PHP liest diese Dateien direkt vom Symcon-Server und bettet sie als Data-URI in die HTMLBox ein. Nach der Modulinstallation benötigt die Tonnenanzeige deshalb keine Internetverbindung und keinen externen Bildserver.
 

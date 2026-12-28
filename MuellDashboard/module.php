@@ -313,16 +313,16 @@ class MuellDashboard extends IPSModule
                 $missing[] = $file;
                 continue;
             }
-            $blink = !$preview && $visible[$type] === $today && $this->ReadPropertyBoolean('BlinkOnPickupDay');
-            $icons .= '<img class="' . ($blink ? 'blink' : '') . '" alt="" src="data:image/webp;base64,' . base64_encode($bytes) . '">';
+            $fade = !$preview && $visible[$type] === $today && $this->ReadPropertyBoolean('BlinkOnPickupDay');
+            $icons .= '<img class="' . ($fade ? 'fade' : '') . '" alt="" src="data:image/webp;base64,' . base64_encode($bytes) . '">';
         }
         $background = $this->ReadPropertyBoolean('TransparentBackground') ? 'transparent' : '#000';
         $html = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
             html,body{margin:0;padding:0;overflow:hidden;background:' . $background . '!important}
             body{display:flex;width:100px;max-width:100%;height:40px;justify-content:center;align-items:center}
             img{display:block;flex:0 0 25px;width:25px;min-width:25px;background:transparent!important;height:40px;object-fit:contain}
-            .blink{animation:binblink 1s steps(1,end) infinite}
-            @keyframes binblink{50%{opacity:.2}}
+            .fade{animation:binfade 2.4s ease-in-out infinite}
+            @keyframes binfade{0%,100%{opacity:1}50%{opacity:.15}}
         </style></head><body>' . $icons . '</body></html>';
         $this->SetValue('HTML', $html);
         $this->SetValue('AnzeigeAktiv', $icons !== '');

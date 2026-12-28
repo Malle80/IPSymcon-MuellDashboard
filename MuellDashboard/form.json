@@ -15,7 +15,7 @@
         {
             "type": "CheckBox",
             "name": "BlinkOnPickupDay",
-            "caption": "Tonnensymbol am Abholtag blinken lassen"
+            "caption": "Tonnensymbol am Abholtag sanft ein- und ausblenden"
         },
         {
             "type": "CheckBox",
