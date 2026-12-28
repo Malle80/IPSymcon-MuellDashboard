@@ -11,7 +11,7 @@ Das Modul lädt den individuellen AVL-Abfuhrkalender als iCalendar-Datei (ICS), 
 - Die Bio-Tonne wird braun dargestellt, Papier grün, Restmüll schwarz und LVP/Glas gelb.
 - Optional kann per Checkbox aktiviert werden, dass ein Symbol ausschließlich am eigentlichen Abholtag blinkt.
 
-Die HTMLBox verwendet freigestellte, realistische 3D-Tonnenbilder aus dem lokalen Modulordner. Die Bilder werden als Data-URI eingebettet; für die Anzeige in IPSView ist kein externer Bildserver nötig. Die Darstellung bleibt transparent, ohne Datumsangaben und ohne Beschriftungen.
+Die Tonnenbilder liegen lokal im Modulordner unter `MuellDashboard/media/`. PHP liest diese Dateien direkt vom Symcon-Server und bettet sie als Data-URI in die HTMLBox ein. Nach der Modulinstallation benötigt die Tonnenanzeige deshalb keine Internetverbindung und keinen externen Bildserver.
 
 Die Symbole verwenden die gewünschte Farbzuordnung:
 - Restmüll: schwarze Tonne
@@ -32,7 +32,9 @@ Glas und LVP werden als gemeinsamer Abholtermin zusammengefasst. Sobald im Kalen
 - HTMLBox-Variable `HTML`
 - Boolean-Variable `AnzeigeAktiv`: true sobald mindestens ein Tonnensymbol sichtbar ist
 - Automatische Kalenderaktualisierung in konfigurierbarem Intervall
-- Bei vorübergehendem Abruffehler bleiben die zuletzt geladenen Termine gespeichert
+- Bei Internet- oder AVL-Ausfall bleiben die zuletzt erfolgreich geladenen Termine dauerhaft im IP-Symcon-Attributcache gespeichert und werden weiter angezeigt
+- Eine leere oder fehlerhafte Kalenderantwort überschreibt den letzten gültigen Kalenderstand nicht
+- Die Anzeige benötigt nach der Modulinstallation keine Internetverbindung; nur die Aktualisierung der Termine benötigt Internet
 
 ## Standort und individueller Kalenderlink
 
@@ -75,6 +77,13 @@ Repository-URL für IP-Symcon Module Control:
 `https://github.com/Malle80/IPSymcon-MuellDashboard`
 
 Danach eine Instanz **MuellDashboard** anlegen und die AVL-Kalender-URL eintragen.
+
+## Offline-Verhalten und lokale Daten
+
+- Erfolgreich geladene ICS-Termine werden dauerhaft in einem IP-Symcon-Attribut gespeichert. Sie überstehen damit auch einen Neustart von IP-Symcon.
+- Wenn Internet oder AVL vorübergehend nicht erreichbar sind, wird der letzte erfolgreiche Kalenderstand weiterverwendet. Er wird erst ersetzt, wenn ein neuer Kalender erfolgreich geladen und geparst wurde.
+- Termine werden anhand des eingestellten Anzeigezeitraums gefiltert. Alte Cache-Einträge werden nicht wegen eines Abruffehlers gelöscht.
+- Tonnenbilder sind lokale Dateien im Modulverzeichnis und werden in die HTMLBox eingebettet.
 
 ## Hinweise
 
