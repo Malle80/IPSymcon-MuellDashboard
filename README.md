@@ -4,33 +4,43 @@ Autor: **Malle**
 
 Das Modul lädt den individuellen AVL-Abfuhrkalender als iCalendar-Datei (ICS), zeigt die anstehenden Tonnen in einer HTMLBox an und stellt eine Boolean-Variable bereit, mit der IPSView die HTMLBox ein- oder ausblenden kann.
 
+## Tonnen-Darstellung
+
+Die Symbole verwenden die gewünschte Farbzuordnung:
+- Restmüll: schwarze Tonne
+- Bio: grüne Tonne
+- Glas: blaue Tonne
+- LVP / Gelbe Tonne: gelbe Tonne
+- Papier: grüne Tonne
+
+Glas und LVP werden als gemeinsamer Abholtermin zusammengefasst. Sobald im Kalender Glas oder LVP an einem Datum eingetragen ist, zeigt das Dashboard beide Symbole (blau und gelb) in einer gemeinsamen Zeile an.
+
 ## Funktionen
 
 - AVL-Kalender über eine individuelle ICS-/webcal-URL abrufen
-- Bio-, Restmüll-, Papier-, Gelbe Tonne, Glas und Schadstofftermine erkennen
+- Restmüll, Bio, Papier, Glas, LVP und Schadstofftermine erkennen
 - Einstellen, wie viele Tage vor dem Abfuhrtermin das Tonsymbol angezeigt wird
 - Einstellen, ab wie vielen Tagen vorher das Symbol blinkt
+- Termine desselben Tages in einer Zeile zusammenfassen
 - HTMLBox-Variable `HTML`
-- Boolean-Variable `AnzeigeAktiv`: true, sobald mindestens ein Tonnensymbol sichtbar ist
+- Boolean-Variable `AnzeigeAktiv`: true sobald mindestens ein Tonnensymbol sichtbar ist
 - Automatische Kalenderaktualisierung in konfigurierbarem Intervall
 - Bei vorübergehendem Abruffehler bleiben die zuletzt geladenen Termine gespeichert
 
-## Standort
+## Standort und individueller Kalenderlink
 
 Voreingestellte Anzeige: **Gronau, Schwabstraße 9**.
 
-Die AVL stellt individuelle Abfuhrkalender über das Kundenportal bereit. Ein individueller Kalender lässt sich als PDF oder Kalenderdatei herunterladen. Das Modul benötigt den zugehörigen individuellen webcal-/ICS-Link.
-
-## Einmalige Einrichtung des Kalenderlinks
+Die AVL stellt die individuellen Abfuhrtermine über ihr Kundenportal bereit. Die 2027-Termine sind dort abrufbar. Ein individueller Kalenderlink wird über die Adressauswahl erzeugt.
 
 1. AVL-Kundenportal öffnen: https://kundenportal.avl-lb.de/WasteManagementLudwigsburg/WasteManagementServlet?InFrameMode=TRUE&SubmitAction=wasteDisposalServices
-2. Bei Ort **Oberstenfeld** auswählen.
-3. Straße **Schwabstraße**, Hausnummer **9** auswählen.
-4. Jahresübersicht **2027** auswählen und die gewünschten Abfallarten markieren.
-5. Die Kalender-/Abo-URL anzeigen lassen und den vollständigen `webcal://`- oder `https://`-Link kopieren.
-6. In der IP-Symcon-Instanz unter **AVL-Kalender-URL** einfügen.
+2. Ort **Oberstenfeld** wählen.
+3. Straße **Schwabstraße** und Hausnummer **9** auswählen.
+4. Jahresübersicht **2027** wählen.
+5. Die benötigten Fraktionen markieren: Biomüll, Restmüll, Papier, Gelbe Tonne und Glas.
+6. Den Kalender-/Abo-Link über „URL anzeigen“ bzw. Kalender abonnieren kopieren und in der IP-Symcon-Konfiguration bei **AVL-Kalender-URL** einfügen.
 
-Der Link wird im Modul gespeichert und danach automatisch regelmäßig abgerufen. Wenn die AVL für das Folgejahr einen neuen Abo-Link ausgibt, kann er hier ersetzt werden.
+Das Modul wandelt einen `webcal://`-Link automatisch in HTTPS um und ruft den Kalender regelmäßig ab. Wenn die AVL für Folgejahre einen neuen Abo-Link bereitstellt, kann dieser im Konfigurator ersetzt werden.
 
 ## Konfiguration
 
@@ -63,4 +73,5 @@ Danach eine Instanz **MuellDashboard** anlegen und die AVL-Kalender-URL eintrage
 
 - Das Modul benötigt ausgehenden HTTPS-Zugriff vom IP-Symcon-Server auf das AVL-Kundenportal.
 - Die AVL kann Abfuhrtermine korrigieren. Das Modul übernimmt Änderungen beim nächsten erfolgreichen Abruf.
-- Ein Test mit der konkreten AVL-Abonnement-URL für Schwabstraße 9 ist vor Ort erforderlich; der Link wird nicht aus der Anschrift abgeleitet.
+- Die konkrete individuelle Kalender-URL muss aus dem AVL-Portal für die ausgewählte Adresse übernommen werden; sie lässt sich nicht zuverlässig allein aus einer Straßenadresse ableiten.
+- Die Tonnenfarben folgen der gewünschten IPSView-Darstellung.
