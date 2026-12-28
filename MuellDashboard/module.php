@@ -228,28 +228,33 @@ class MuellDashboard extends IPSModule
     {
         $text = mb_strtolower($summary, 'UTF-8');
 
-        if (strpos($text, 'bio') !== false) {
-            return 'bio';
-        }
-        if (strpos($text, 'rest') !== false || strpos($text, 'hausmüll') !== false || strpos($text, 'hausmuell') !== false) {
+        // Restmüll: schwarze Tonne
+        if (strpos($text, 'rest') !== false || strpos($text, 'hausmüll') !== false || strpos($text, 'hausmuell') !== false || strpos($text, 'restabfall') !== false) {
             return 'rest';
         }
-        if (strpos($text, 'papier') !== false) {
+
+        // Bio und Papier: grüne Tonne
+        if (strpos($text, 'bio') !== false || strpos($text, 'biotonne') !== false) {
+            return 'bio';
+        }
+        if (strpos($text, 'papier') !== false || strpos($text, 'altpapier') !== false) {
             return 'papier';
         }
-        if (strpos($text, 'gelb') !== false || strpos($text, 'leichtverpack') !== false) {
-            return 'gelb';
+
+        // Glas (blau) und LVP (gelb) werden als gemeinsamer Abholtermin dargestellt.
+        if (strpos($text, 'lvp') !== false || strpos($text, 'leichtverpack') !== false || strpos($text, 'gelb') !== false || strpos($text, 'verpackungsabfall') !== false) {
+            return 'lvp';
         }
-        if (strpos($text, 'glas') !== false) {
+        if (strpos($text, 'glas') !== false || strpos($text, 'glassammlung') !== false) {
             return 'glas';
         }
+
         if (strpos($text, 'schadstoff') !== false) {
             return 'schadstoff';
         }
 
         return 'sonstig';
     }
-
     private function RenderDashboard()
     {
         $events = json_decode($this->ReadAttributeString('Events'), true);
@@ -262,24 +267,40 @@ class MuellDashboard extends IPSModule
         $today = strtotime(date('Y-m-d 00:00:00'));
         $lastDay = $today + ($displayDays * 86400);
 
-        $visible = [];
+        // Termine nach Abholtag gruppieren. Glas und LVP werden gemeinsam
+        // dargestellt, weil beide Tonnen am selben Abholtermin geleert werden.
+        $grouped = [];
         foreach ($events as $event) {
             if (empty($event['date']) || empty($event['summary'])) {
                 continue;
             }
 
-            $eventTime = strtotime(substr($event['date'], 0, 4) . '-' . substr($event['date'], 4, 2) . '-' . substr($event['date'], 6, 2) . ' 00:00:00');
+            $dateString = substr($event['date'], 0, 4) . '-' . substr($event['date'], 4, 2) . '-' . substr($event['date'], 6, 2);
+            $eventTime = strtotime($dateString . ' 00:00:00');
             if ($eventTime === false || $eventTime < $today || $eventTime > $lastDay) {
                 continue;
             }
 
             $daysUntil = (int)floor(($eventTime - $today) / 86400);
-            $event['daysUntil'] = $daysUntil;
-            $event['blink'] = $daysUntil <= $blinkDays;
-            $visible[] = $event;
+            $type = (string)($event['type'] ?? 'sonstig');
+
+            if (!isset($grouped[$dateString])) {
+                $grouped[$dateString] = [
+                    'timestamp' => $eventTime,
+                    'daysUntil' => $daysUntil,
+                    'types' => []
+                ];
+            }
+
+            if ($type === 'glas' || $type === 'lvp') {
+                $grouped[$dateString]['types']['glas'] = true;
+                $grouped[$dateString]['types']['lvp'] = true;
+            } else {
+                $grouped[$dateString]['types'][$type] = true;
+            }
         }
 
-        $this->SetValue('AnzeigeAktiv', count($visible) > 0);
+        $this->SetValue('AnzeigeAktiv', count($grouped) > 0);
 
         $location = htmlspecialchars($this->ReadPropertyString('LocationLabel'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $html = '<!doctype html><html lang="de"><head><meta charset="utf-8">';
@@ -299,11 +320,11 @@ class MuellDashboard extends IPSModule
             .bin:before{content:"";position:absolute;left:-3px;top:-5px;width:34px;height:5px;border-radius:3px;background:var(--lid)}
             .bin:after{content:"";position:absolute;left:8px;top:8px;width:3px;height:22px;border-radius:2px;background:rgba(255,255,255,.4);box-shadow:8px 0 0 rgba(255,255,255,.28)}
             .label{font-size:10px;opacity:.86;white-space:nowrap}
-            .bio{--bin:#8b5a2b;--lid:#a87443}
-            .rest{--bin:#33383e;--lid:#50565e}
-            .papier{--bin:#2876bf;--lid:#4897d8}
-            .gelb{--bin:#efc928;--lid:#ffe35a}
-            .glas{--bin:#27865b;--lid:#46ad7b}
+            .bio{--bin:#238b45;--lid:#43b765}
+            .papier{--bin:#238b45;--lid:#43b765}
+            .rest{--bin:#17191c;--lid:#35383d}
+            .glas{--bin:#2876bf;--lid:#4897d8}
+            .lvp{--bin:#efc928;--lid:#ffe35a}
             .schadstoff{--bin:#8b4da9;--lid:#aa70c1}
             .sonstig{--bin:#72777d;--lid:#969ba0}
             .blink{animation:binblink 1s steps(2,start) infinite}
@@ -316,42 +337,49 @@ class MuellDashboard extends IPSModule
             $html .= '<div class="place">' . $location . '</div>';
         }
 
-        if (count($visible) === 0) {
+        if (count($grouped) === 0) {
             $html .= '<div class="empty">In den nächsten ' . $displayDays . ' Tagen muss keine Tonne bereitgestellt werden.</div>';
         } else {
             $weekdayNames = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
             $typeLabels = [
                 'bio' => 'Bio',
-                'rest' => 'Rest',
+                'rest' => 'Restmüll',
                 'papier' => 'Papier',
-                'gelb' => 'Gelb',
                 'glas' => 'Glas',
+                'lvp' => 'LVP',
                 'schadstoff' => 'Schadstoff',
                 'sonstig' => 'Sonstiges'
             ];
 
-            foreach ($visible as $event) {
-                $dateTime = strtotime(substr($event['date'], 0, 4) . '-' . substr($event['date'], 4, 2) . '-' . substr($event['date'], 6, 2));
+            ksort($grouped);
+            foreach ($grouped as $date => $dayData) {
+                $dateTime = $dayData['timestamp'];
                 $weekday = $weekdayNames[(int)date('w', $dateTime)];
                 $dateLabel = $weekday . ', ' . date('d.m.', $dateTime);
 
-                if ($event['daysUntil'] === 0) {
+                if ($dayData['daysUntil'] === 0) {
                     $remaining = 'Heute';
-                } elseif ($event['daysUntil'] === 1) {
+                } elseif ($dayData['daysUntil'] === 1) {
                     $remaining = 'Morgen';
                 } else {
-                    $remaining = 'in ' . $event['daysUntil'] . ' Tagen';
+                    $remaining = 'in ' . $dayData['daysUntil'] . ' Tagen';
                 }
 
-                $type = $event['type'] ?? 'sonstig';
-                $label = $typeLabels[$type] ?? 'Sonstiges';
-                $blinkClass = !empty($event['blink']) ? ' blink' : '';
-                $html .= '<div class="day"><div class="dayinfo"><div class="date">' . $dateLabel . '</div><div class="remaining">' . $remaining . '</div></div>';
-                $html .= '<div class="bins"><div class="binitem"><div class="bin ' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . $blinkClass . '"></div><div class="label">' . $label . '</div></div></div></div>';
+                $html .= '<div class="day"><div class="dayinfo"><div class="date">' . $dateLabel . '</div><div class="remaining">' . $remaining . '</div></div><div class="bins">';
+
+                $types = array_keys($dayData['types']);
+                sort($types);
+                foreach ($types as $type) {
+                    $label = $typeLabels[$type] ?? 'Sonstiges';
+                    $blinkClass = $dayData['daysUntil'] <= $blinkDays ? ' blink' : '';
+                    $html .= '<div class="binitem"><div class="bin ' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . $blinkClass . '"></div><div class="label">' . $label . '</div></div>';
+                }
+
+                $html .= '</div></div>';
             }
         }
 
         $html .= '</div></body></html>';
         $this->SetValue('HTML', $html);
     }
-}
+}}
