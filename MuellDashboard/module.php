@@ -267,9 +267,9 @@ class MuellDashboard extends IPSModule
         $today = strtotime(date('Y-m-d 00:00:00'));
         $lastDay = $today + ($displayDays * 86400);
 
-        // Termine nach Abholtag gruppieren. Glas und LVP werden gemeinsam
-        // dargestellt, weil beide Tonnen am selben Abholtermin geleert werden.
-        $grouped = [];
+        // Ohne Datumsanzeige reicht je Tonnenart das nächste Abfuhrdatum.
+        // Glas und LVP werden gemeinsam durch das gelbe Symbol dargestellt.
+        $visibleTypes = [];
         foreach ($events as $event) {
             if (empty($event['date']) || empty($event['summary'])) {
                 continue;
@@ -284,102 +284,67 @@ class MuellDashboard extends IPSModule
             $daysUntil = (int)floor(($eventTime - $today) / 86400);
             $type = (string)($event['type'] ?? 'sonstig');
 
-            if (!isset($grouped[$dateString])) {
-                $grouped[$dateString] = [
-                    'timestamp' => $eventTime,
-                    'daysUntil' => $daysUntil,
-                    'types' => []
-                ];
+            // Glas und LVP werden gemeinsam abgeholt: nur gelbe Tonne anzeigen.
+            if ($type === 'glas' || $type === 'lvp') {
+                $type = 'lvp';
             }
 
-            if ($type === 'glas' || $type === 'lvp') {
-                $grouped[$dateString]['types']['glas'] = true;
-                $grouped[$dateString]['types']['lvp'] = true;
-            } else {
-                $grouped[$dateString]['types'][$type] = true;
+            if (!isset($visibleTypes[$type]) || $daysUntil < $visibleTypes[$type]) {
+                $visibleTypes[$type] = $daysUntil;
             }
         }
 
-        $this->SetValue('AnzeigeAktiv', count($grouped) > 0);
+        $this->SetValue('AnzeigeAktiv', count($visibleTypes) > 0);
 
-        $location = htmlspecialchars($this->ReadPropertyString('LocationLabel'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $html = '<!doctype html><html lang="de"><head><meta charset="utf-8">';
         $html .= '<meta name="viewport" content="width=device-width, initial-scale=1">';
         $html .= '<style>
             *{box-sizing:border-box}
-            html,body{margin:0;padding:0;background:transparent;color:#f5f5f5;font-family:Arial,sans-serif}
-            .wrap{display:flex;flex-direction:column;gap:8px;padding:4px}
-            .place{font-size:12px;opacity:.65;padding:0 3px 2px}
-            .day{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(35,35,35,.92);border:1px solid rgba(255,255,255,.09)}
-            .dayinfo{min-width:88px;display:flex;flex-direction:column;gap:3px}
-            .date{font-size:13px;font-weight:700}
-            .remaining{font-size:11px;opacity:.65}
-            .bins{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-            .binitem{display:flex;align-items:center;flex-direction:column;gap:4px;min-width:48px}
-            .bin{position:relative;width:28px;height:39px;border-radius:4px 4px 6px 6px;background:var(--bin);box-shadow:inset -5px 0 0 rgba(0,0,0,.17)}
-            .bin:before{content:"";position:absolute;left:-3px;top:-5px;width:34px;height:5px;border-radius:3px;background:var(--lid)}
-            .bin:after{content:"";position:absolute;left:8px;top:8px;width:3px;height:22px;border-radius:2px;background:rgba(255,255,255,.4);box-shadow:8px 0 0 rgba(255,255,255,.28)}
-            .label{font-size:10px;opacity:.86;white-space:nowrap}
+            html,body{width:100px;max-width:100px;margin:0;padding:0;overflow:hidden;background:transparent;color:#f5f5f5;font-family:Arial,sans-serif}
+            .wrap{width:100px;max-width:100px;display:flex;flex-direction:column;gap:5px;padding:2px}
+            .binitem{width:96px;min-height:44px;display:flex;align-items:center;gap:9px;padding:3px 6px;border-radius:8px;background:rgba(35,35,35,.92);border:1px solid rgba(255,255,255,.09)}
+            .bin{position:relative;flex:0 0 25px;width:25px;height:35px;border-radius:4px 4px 6px 6px;background:var(--bin);box-shadow:inset -5px 0 0 rgba(0,0,0,.17)}
+            .bin:before{content:"";position:absolute;left:-3px;top:-5px;width:31px;height:5px;border-radius:3px;background:var(--lid)}
+            .bin:after{content:"";position:absolute;left:7px;top:7px;width:3px;height:21px;border-radius:2px;background:rgba(255,255,255,.4);box-shadow:8px 0 0 rgba(255,255,255,.28)}
+            .label{font-size:11px;font-weight:600;white-space:normal;line-height:1.15}
             .bio{--bin:#238b45;--lid:#43b765}
             .papier{--bin:#238b45;--lid:#43b765}
             .rest{--bin:#17191c;--lid:#35383d}
-            .glas{--bin:#2876bf;--lid:#4897d8}
             .lvp{--bin:#efc928;--lid:#ffe35a}
             .schadstoff{--bin:#8b4da9;--lid:#aa70c1}
             .sonstig{--bin:#72777d;--lid:#969ba0}
             .blink{animation:binblink 1s steps(2,start) infinite}
             @keyframes binblink{to{opacity:.28}}
-            .empty{padding:12px 14px;border-radius:10px;background:rgba(35,35,35,.82);font-size:13px;opacity:.75}
-            @media(max-width:360px){.day{gap:7px;padding:9px}.dayinfo{min-width:76px}.bins{gap:8px}}
+            .empty{width:96px;padding:7px;border-radius:8px;background:rgba(35,35,35,.82);font-size:10px;line-height:1.25;opacity:.75}
         </style></head><body><div class="wrap">';
 
-        if ($location !== '') {
-            $html .= '<div class="place">' . $location . '</div>';
-        }
-
-        if (count($grouped) === 0) {
-            $html .= '<div class="empty">In den nächsten ' . $displayDays . ' Tagen muss keine Tonne bereitgestellt werden.</div>';
+        if (count($visibleTypes) === 0) {
+            $html .= '<div class="empty">Keine Tonne fällig</div>';
         } else {
-            $weekdayNames = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
             $typeLabels = [
-                'bio' => 'Bio',
                 'rest' => 'Restmüll',
+                'bio' => 'Bio',
                 'papier' => 'Papier',
-                'glas' => 'Glas',
-                'lvp' => 'LVP',
+                'lvp' => 'LVP / Glas',
                 'schadstoff' => 'Schadstoff',
                 'sonstig' => 'Sonstiges'
             ];
 
-            ksort($grouped);
-            foreach ($grouped as $date => $dayData) {
-                $dateTime = $dayData['timestamp'];
-                $weekday = $weekdayNames[(int)date('w', $dateTime)];
-                $dateLabel = $weekday . ', ' . date('d.m.', $dateTime);
-
-                if ($dayData['daysUntil'] === 0) {
-                    $remaining = 'Heute';
-                } elseif ($dayData['daysUntil'] === 1) {
-                    $remaining = 'Morgen';
-                } else {
-                    $remaining = 'in ' . $dayData['daysUntil'] . ' Tagen';
+            // Feste Reihenfolge; jedes Symbol erscheint nur einmal.
+            $order = ['rest', 'bio', 'papier', 'lvp', 'schadstoff', 'sonstig'];
+            foreach ($order as $type) {
+                if (!array_key_exists($type, $visibleTypes)) {
+                    continue;
                 }
 
-                $html .= '<div class="day"><div class="dayinfo"><div class="date">' . $dateLabel . '</div><div class="remaining">' . $remaining . '</div></div><div class="bins">';
-
-                $types = array_keys($dayData['types']);
-                sort($types);
-                foreach ($types as $type) {
-                    $label = $typeLabels[$type] ?? 'Sonstiges';
-                    $blinkClass = $dayData['daysUntil'] <= $blinkDays ? ' blink' : '';
-                    $html .= '<div class="binitem"><div class="bin ' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . $blinkClass . '"></div><div class="label">' . $label . '</div></div>';
-                }
-
-                $html .= '</div></div>';
+                $blinkClass = $visibleTypes[$type] <= $blinkDays ? ' blink' : '';
+                $label = $typeLabels[$type] ?? 'Sonstiges';
+                $html .= '<div class="binitem"><div class="bin ' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . $blinkClass . '"></div><div class="label">' . $label . '</div></div>';
             }
         }
 
         $html .= '</div></body></html>';
         $this->SetValue('HTML', $html);
     }
+
 }
