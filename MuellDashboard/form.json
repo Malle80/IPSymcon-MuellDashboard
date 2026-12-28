@@ -19,11 +19,9 @@
             "maximum": 30
         },
         {
-            "type": "NumberSpinner",
-            "name": "BlinkDaysBefore",
-            "caption": "Blinken ab (Tage vorher)",
-            "minimum": 0,
-            "maximum": 30
+            "type": "CheckBox",
+            "name": "BlinkOnPickupDay",
+            "caption": "Tonnensymbol am Abholtag blinken lassen"
         },
         {
             "type": "NumberSpinner",
