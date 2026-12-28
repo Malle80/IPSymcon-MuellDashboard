@@ -15,9 +15,10 @@ class MuellDashboard extends IPSModule
     public function Create()
     {
         parent::Create();
+        $this->RegisterTimer('DisplayTimer', 0, 'IPS_RequestAction($_IPS["TARGET"], "Display", true);');
 
         $this->RegisterPropertyString('CalendarURL', '');
-        $this->RegisterPropertyString('LocationLabel', 'Gronau, Schwabstraße 9');
+        $this->RegisterPropertyString('LocationLabel', '');
         $this->RegisterPropertyInteger('DisplayDaysBefore', 2);
         $this->RegisterPropertyBoolean('BlinkOnPickupDay', true);
         $this->RegisterPropertyInteger('RefreshMinutes', 360);
@@ -29,6 +30,7 @@ class MuellDashboard extends IPSModule
         $this->RegisterVariableString('HTML', 'MüllDashboard', '~HTMLBox', 10);
         $this->RegisterVariableBoolean('AnzeigeAktiv', 'Tonnensymbol sichtbar', '~Switch', 20);
         $this->RegisterVariableString('LetzteAktualisierung', 'Letzte Aktualisierung', '', 30);
+        $this->RegisterVariableString('AnzeigeInfo', 'Anzeigeinfo', '', 50);
         $this->RegisterVariableString('Status', 'Status', '', 40);
 
         $this->RegisterTimer(
@@ -45,21 +47,12 @@ class MuellDashboard extends IPSModule
         $minutes = max(15, min(1440, $this->ReadPropertyInteger('RefreshMinutes')));
         $this->SetTimerInterval('RefreshTimer', $minutes * 60 * 1000);
 
-        // Modulbilder bleiben im Repository. Für HTMLBox/IPSView werden sie
-        // zusätzlich in den lokal vom Symcon-Webserver ausgelieferten user-Ordner kopiert.
-        if (!$this->PublishImagesToWebFront()) {
-            $this->SetValue('Status', 'Tonnenbilder konnten nicht in webfront/user kopiert werden. Bitte Schreibrechte des Symcon-Dienstes prüfen.');
+        $this->RenderDashboard();
+        if (trim($this->ReadPropertyString('CalendarURL')) !== '') {
+            $this->Refresh();
+        } else {
+            $this->SetValue('Status', 'Keine Kalender-URL. Anzeige aus gespeichertem Kalender.');
         }
-
-        if (trim($this->ReadPropertyString('CalendarURL')) === '') {
-            // Bereits gespeicherte Termine nicht verwerfen: Auch ohne URL bleibt
-            // der zuletzt erfolgreich geladene Kalender im Dashboard sichtbar.
-            $this->SetValue('Status', 'Keine Kalender-URL konfiguriert. Gespeicherte Termine werden weiter angezeigt.');
-            $this->RenderDashboard();
-            return;
-        }
-
-        $this->Refresh();
     }
 
     public function GetConfigurationForm()
@@ -75,6 +68,10 @@ class MuellDashboard extends IPSModule
             return;
         }
 
+        if ($Ident === 'Display' || $Ident === 'Preview') {
+            $this->RenderDashboard($Ident === 'Preview');
+            return;
+        }
         throw new Exception('Invalid Ident: ' . $Ident);
     }
 
@@ -105,7 +102,7 @@ class MuellDashboard extends IPSModule
         }
 
         $events = $this->ParseCalendar($ics);
-        if (count($events) === 0) {
+        if (stripos($ics, 'END:VCALENDAR') === false || !$this->HasUsableEvents($events)) {
             // Eine leere oder ungewohnt formatierte Antwort darf den Cache nicht löschen.
             $message = 'Kalenderantwort enthält keine erkennbaren Termine. Letzter gespeicherter Stand bleibt erhalten.';
             $this->WriteAttributeString('LastError', $message);
@@ -114,7 +111,7 @@ class MuellDashboard extends IPSModule
             return;
         }
 
-        $this->WriteAttributeString('Events', json_encode($events, JSON_UNESCAPED_UNICODE));
+        $this->WriteAttributeString('Events', json_encode($events, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
         $this->WriteAttributeString('LastFetch', (string)time());
         $this->WriteAttributeString('LastError', '');
 
@@ -237,14 +234,14 @@ class MuellDashboard extends IPSModule
 
     private function ClassifyWasteType(string $summary): string
     {
-        $text = mb_strtolower($summary, 'UTF-8');
+        $text = strtolower(str_replace('Ü', 'ü', $summary));
 
         // Restmüll: schwarze Tonne
         if (strpos($text, 'rest') !== false || strpos($text, 'hausmüll') !== false || strpos($text, 'hausmuell') !== false || strpos($text, 'restabfall') !== false) {
             return 'rest';
         }
 
-        // Bio und Papier: grüne Tonne
+        // Bio braun, Papier grün
         if (strpos($text, 'bio') !== false || strpos($text, 'biotonne') !== false) {
             return 'bio';
         }
@@ -266,148 +263,68 @@ class MuellDashboard extends IPSModule
 
         return 'sonstig';
     }
-    private function PublishImagesToWebFront(): bool
+    private const BINS = ['rest' => 'schwarz', 'bio' => 'braun', 'papier' => 'gruen', 'lvp' => 'gelb'];
+
+    private function HasUsableEvents(array $events): bool
     {
-        $kernelDirectory = rtrim(IPS_GetKernelDir(), '/\\');
-        $targetDirectory = $kernelDirectory . DIRECTORY_SEPARATOR . 'webfront'
-            . DIRECTORY_SEPARATOR . 'user' . DIRECTORY_SEPARATOR . 'MuellDashboard';
-
-        if (!is_dir($targetDirectory) && !@mkdir($targetDirectory, 0775, true) && !is_dir($targetDirectory)) {
-            return false;
-        }
-
-        $imageFiles = [
-            'tonne-schwarz.webp',
-            'tonne-braun.webp',
-            'tonne-gruen.webp',
-            'tonne-gelb.webp'
-        ];
-
-        foreach ($imageFiles as $fileName) {
-            $source = __DIR__ . DIRECTORY_SEPARATOR . 'media' . DIRECTORY_SEPARATOR . $fileName;
-            $target = $targetDirectory . DIRECTORY_SEPARATOR . $fileName;
-
-            if (!is_file($source) || !is_readable($source)) {
-                return false;
-            }
-
-            // Nur kopieren, wenn die lokale WebFront-Datei fehlt oder sich geändert hat.
-            if (!is_file($target) || @md5_file($source) !== @md5_file($target)) {
-                if (!@copy($source, $target)) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    private function GetBinImageUrl(string $fileName): string
-    {
-        $kernelDirectory = rtrim(IPS_GetKernelDir(), '/\\');
-        $path = $kernelDirectory . DIRECTORY_SEPARATOR . 'webfront'
-            . DIRECTORY_SEPARATOR . 'user' . DIRECTORY_SEPARATOR . 'MuellDashboard'
-            . DIRECTORY_SEPARATOR . $fileName;
-        $version = is_file($path) ? (string)filemtime($path) : '0';
-
-        // Der Symcon-Webserver stellt webfront/user unter /user bereit.
-        return '/user/MuellDashboard/' . rawurlencode($fileName) . '?v=' . $version;
-    }
-
-    private function RenderDashboard()
-    {
-        $events = json_decode($this->ReadAttributeString('Events'), true);
-        if (!is_array($events)) {
-            $events = [];
-        }
-
-        $displayDays = max(0, min(30, $this->ReadPropertyInteger('DisplayDaysBefore')));
-        $blinkOnPickupDay = $this->ReadPropertyBoolean('BlinkOnPickupDay');
-        $today = strtotime(date('Y-m-d 00:00:00'));
-        $lastDay = $today + ($displayDays * 86400);
-
-        // Ohne Datumsanzeige reicht je Tonnenart das nächste Abfuhrdatum.
-        // Glas und LVP werden gemeinsam durch das gelbe Symbol dargestellt.
-        $visibleTypes = [];
         foreach ($events as $event) {
-            if (empty($event['date']) || empty($event['summary'])) {
-                continue;
+            if ($event['date'] >= date('Ymd') && ($event['type'] === 'glas' || isset(self::BINS[$event['type']]))) {
+                return true;
             }
+        }
+        return false;
+    }
 
-            $dateString = substr($event['date'], 0, 4) . '-' . substr($event['date'], 4, 2) . '-' . substr($event['date'], 6, 2);
-            $eventTime = strtotime($dateString . ' 00:00:00');
-            if ($eventTime === false || $eventTime < $today || $eventTime > $lastDay) {
-                continue;
-            }
-
-            $daysUntil = (int)floor(($eventTime - $today) / 86400);
-            $type = (string)($event['type'] ?? 'sonstig');
-
-            // Glas und LVP werden gemeinsam abgeholt: nur ein gelbes Symbol zeigen.
-            if ($type === 'glas' || $type === 'lvp') {
+    private function RenderDashboard(bool $preview = false)
+    {
+        // Nach der Vorschau bzw. zum Tageswechsel unabhängig vom Download neu zeichnen.
+        $this->SetTimerInterval('DisplayTimer', $preview ? 30000 : max(1, strtotime('tomorrow') - time()) * 1000);
+        $events = json_decode($this->ReadAttributeString('Events'), true);
+        $days = max(0, min(30, $this->ReadPropertyInteger('DisplayDaysBefore')));
+        $today = date('Ymd');
+        $until = date('Ymd', strtotime('+' . $days . ' days'));
+        $visible = [];
+        $next = null;
+        foreach (is_array($events) ? $events : [] as $event) {
+            $date = $event['date'] ?? '';
+            $type = $this->ClassifyWasteType($event['summary'] ?? '');
+            if ($type === 'glas') {
                 $type = 'lvp';
             }
-
-            if (!isset($visibleTypes[$type]) || $daysUntil < $visibleTypes[$type]) {
-                $visibleTypes[$type] = $daysUntil;
+            if ($date < $today || !isset(self::BINS[$type])) {
+                continue;
+            }
+            $next = min($next ?? $date, $date);
+            if ($date <= $until) {
+                $visible[$type] = min($visible[$type] ?? $date, $date);
             }
         }
 
-        $this->SetValue('AnzeigeAktiv', count($visibleTypes) > 0);
-
-        // Die echten Bilddateien werden lokal aus dem Modulverzeichnis gelesen
-        // und als Data-URI eingebettet. Dadurch benötigt IPSView keinen Zugriff
-        // auf einen externen Bildserver.
-        $blackImage = $this->GetBinImageUrl('tonne-schwarz.webp');
-        $brownImage = $this->GetBinImageUrl('tonne-braun.webp');
-        $greenImage = $this->GetBinImageUrl('tonne-gruen.webp');
-        $yellowImage = $this->GetBinImageUrl('tonne-gelb.webp');
-
-        $html = '<!doctype html><html lang="de"><head><meta charset="utf-8">';
-        $html .= '<meta name="viewport" content="width=device-width, initial-scale=1">';
-        $html .= '<style>
-            *{box-sizing:border-box}
-            html,body{width:100px;max-width:100px;margin:0;padding:0;overflow:hidden;background:transparent!important}
-            body{background:transparent!important}
-            .wrap{width:100px;max-width:100px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;background:transparent}
-            .binitem{width:100px;height:42px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;background:transparent;border:0}
-            .bin-image{display:block;width:auto;height:40px;max-width:40px;object-fit:contain;background:transparent}
-            .blink{animation:binblink 1s steps(2,start) infinite}
-            @keyframes binblink{to{opacity:.28}}
-        </style></head><body><div class="wrap">';
-
-        if (count($visibleTypes) > 0) {
-            // Feste Reihenfolge; pro Tonnenart nur ein Bild anzeigen.
-            $order = ['rest', 'bio', 'papier', 'lvp', 'schadstoff', 'sonstig'];
-
-            foreach ($order as $type) {
-                if (!array_key_exists($type, $visibleTypes)) {
-                    continue;
-                }
-
-                $image = '';
-                $imageClass = '';
-                if ($type === 'rest' && $blackImage !== '') {
-                    $image = $blackImage;
-                } elseif ($type === 'bio' && $brownImage !== '') {
-                    $image = $brownImage;
-                } elseif ($type === 'papier' && $greenImage !== '') {
-                    $image = $greenImage;
-                } elseif ($type === 'lvp' && $yellowImage !== '') {
-                    $image = $yellowImage;
-                } else {
-                    // Für weitere, nicht standardisierte Fraktionen vorerst
-                    // kein Symbol anzeigen statt ein falsches Tonnenbild zu zeigen.
-                    continue;
-                }
-
-                $blinkClass = ($blinkOnPickupDay && $visibleTypes[$type] === 0) ? ' blink' : '';
-                $html .= '<div class="binitem"><img class="bin-image' . $imageClass . $blinkClass . '" src="' . $image . '" alt=""></div>';
+        $icons = '';
+        $missing = [];
+        foreach (self::BINS as $type => $color) {
+            if (!$preview && !isset($visible[$type])) {
+                continue;
             }
+            $file = 'tonne-' . $color . '.webp';
+            $bytes = @file_get_contents(__DIR__ . '/media/' . $file);
+            if (!$bytes || substr($bytes, 0, 4) !== 'RIFF' || substr($bytes, 8, 4) !== 'WEBP') {
+                $missing[] = $file;
+                continue;
+            }
+            $blink = !$preview && $visible[$type] === $today && $this->ReadPropertyBoolean('BlinkOnPickupDay');
+            $icons .= '<img class="' . ($blink ? 'blink' : '') . '" alt="" src="data:image/webp;base64,' . base64_encode($bytes) . '">';
         }
-
-        $html .= '</div></body></html>';
+        $html = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+            html,body{margin:0;padding:0;overflow:hidden;background:transparent}
+            body{display:flex;width:100px;max-width:100%;height:40px;justify-content:center;align-items:center}
+            img{display:block;width:34px;min-width:0;height:40px;object-fit:contain}
+            .blink{animation:binblink 1s steps(1,end) infinite}
+            @keyframes binblink{50%{opacity:.2}}
+        </style></head><body>' . $icons . '</body></html>';
         $this->SetValue('HTML', $html);
+        $this->SetValue('AnzeigeAktiv', $icons !== '');
+        $info = $preview ? 'Bildtest für 30 Sekunden' : ($next ? 'Nächste Abholung am ' . date('d.m.Y', strtotime($next)) : 'Keine kommenden Tonnen im Speicher');
+        $this->SetValue('AnzeigeInfo', $missing ? 'Bild fehlt oder defekt: ' . implode(', ', $missing) : $info);
     }
-
 }
