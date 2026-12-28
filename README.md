@@ -6,6 +6,8 @@ Das Modul lädt den individuellen AVL-Abfuhrkalender als iCalendar-Datei (ICS), 
 
 ## Tonnen-Darstellung
 
+Die HTMLBox verwendet freigestellte, realistische 3D-Tonnenbilder aus dem lokalen Modulordner. Die Bilder werden als Data-URI eingebettet; für die Anzeige in IPSView ist kein externer Bildserver nötig. Die Darstellung bleibt transparent, ohne Datumsangaben und ohne Beschriftungen.
+
 Die Symbole verwenden die gewünschte Farbzuordnung:
 - Restmüll: schwarze Tonne
 - Bio: grüne Tonne
