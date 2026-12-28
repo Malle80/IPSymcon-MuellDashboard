@@ -321,11 +321,14 @@ class MuellDashboard extends IPSModule
             html,body,img{border:0!important;outline:none!important;box-shadow:none!important;border-radius:0!important}
             html,body{margin:0;padding:0;overflow:hidden;background:' . $background . '!important}
             body{display:flex;width:100px;max-width:100%;height:40px;justify-content:center;align-items:center}
-            img{display:block;flex:0 0 25px;width:25px;min-width:25px;background:transparent!important;height:30px;object-fit:fill;transform:scaleX(.88)}
+            img{display:block;flex:0 0 25px;width:25px;min-width:25px;background:transparent!important;height:30px;object-fit:fill;transform:scaleX(.88);transform-origin:50% calc(100% - 1px)}
             /* Das gelbe WebP hat oben mehr transparenten Rand (8 von 47 px). */
             img[data-bin="lvp"]{height:35px;position:relative;top:-2.5px}
             .fade{animation:binfade 2.4s ease-in-out infinite}
-            @keyframes binfade{0%,100%{opacity:1}50%{opacity:.15}}
+            @keyframes binfade{
+                0%,100%{opacity:1;transform:scaleX(.88) scale(1)}
+                50%{opacity:.15;transform:scaleX(.88) scale(.78)}
+            }
         </style></head><body>' . $icons . '</body></html>';
         $this->SetValue('HTML', $html);
         $this->SetValue('AnzeigeAktiv', $icons !== '');
