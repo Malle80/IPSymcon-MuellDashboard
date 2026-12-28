@@ -313,8 +313,8 @@ class MuellDashboard extends IPSModule
                 $missing[] = $file;
                 continue;
             }
-            $fade = !$preview && $visible[$type] === $today && $this->ReadPropertyBoolean('BlinkOnPickupDay');
-            $icons .= '<img class="' . ($fade ? 'fade' : '') . '" data-bin="' . $type . '" alt="" src="data:image/webp;base64,' . base64_encode($bytes) . '">';
+            $pulse = !$preview && $visible[$type] === $today && $this->ReadPropertyBoolean('BlinkOnPickupDay');
+            $icons .= '<img class="' . ($pulse ? 'pulse' : '') . '" data-bin="' . $type . '" alt="" src="data:image/webp;base64,' . base64_encode($bytes) . '">';
         }
         $background = $this->ReadPropertyBoolean('TransparentBackground') ? 'transparent' : '#000';
         $html = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
@@ -324,10 +324,10 @@ class MuellDashboard extends IPSModule
             img{display:block;flex:0 0 25px;width:25px;min-width:25px;background:transparent!important;height:30px;object-fit:fill;transform:scaleX(.88);transform-origin:50% calc(100% - 1px)}
             /* Das gelbe WebP hat oben mehr transparenten Rand (8 von 47 px). */
             img[data-bin="lvp"]{height:35px;position:relative;top:-2.5px}
-            .fade{animation:binfade 2.4s ease-in-out infinite}
-            @keyframes binfade{
-                0%,100%{opacity:1;transform:scaleX(.88) scale(1)}
-                50%{opacity:.15;transform:scaleX(.88) scale(.78)}
+            .pulse{animation:binpulse 2.4s ease-in-out infinite}
+            @keyframes binpulse{
+                0%,100%{transform:scaleX(.88) scale(1)}
+                50%{transform:scaleX(.88) scale(.78)}
             }
         </style></head><body>' . $icons . '</body></html>';
         $this->SetValue('HTML', $html);

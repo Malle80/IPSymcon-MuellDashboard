@@ -9,7 +9,7 @@ Das Modul lädt den individuellen AVL-Abfuhrkalender als iCalendar-Datei (ICS), 
 - Jede Tonne ist maximal 22 px breit und bleibt in ihrem 25 × 40 px großen Bereich zentriert. Die HTML-Seite selbst ist rahmenlos.
 - Der Hintergrund ist standardmäßig schwarz oder per Checkbox transparent und es werden keine Beschriftungen oder Datumsangaben eingeblendet.
 - Die Bio-Tonne wird braun dargestellt, Papier grün, Restmüll schwarz und LVP/Glas gelb.
-- Optional kann per Checkbox aktiviert werden, dass ein Symbol ausschließlich am Abholtag sanft pulsiert. Beim Ausblenden schrumpft es auf 78 % und beim Einblenden wächst es wieder auf die volle Größe. Ein Zyklus dauert 2,4 Sekunden. Die Räder bleiben auf derselben Höhe.
+- Optional kann per Checkbox aktiviert werden, dass ein Symbol ausschließlich am Abholtag sanft pulsiert. Es bleibt durchgehend sichtbar und wechselt zwischen 78 % und 100 % seiner Größe. Ein Zyklus dauert 2,4 Sekunden. Die Räder bleiben auf derselben Höhe.
 
 Die Tonnenbilder liegen lokal im Modulordner unter `MuellDashboard/media/`. PHP liest diese Dateien direkt vom Symcon-Server und bettet sie als Data-URI in die HTMLBox ein. Nach der Modulinstallation benötigt die Tonnenanzeige deshalb keine Internetverbindung und keinen externen Bildserver.
 
