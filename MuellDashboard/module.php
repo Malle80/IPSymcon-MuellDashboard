@@ -382,4 +382,4 @@ class MuellDashboard extends IPSModule
         $html .= '</div></body></html>';
         $this->SetValue('HTML', $html);
     }
-}}
+}
