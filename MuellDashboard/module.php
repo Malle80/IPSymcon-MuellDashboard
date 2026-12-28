@@ -46,7 +46,9 @@ class MuellDashboard extends IPSModule
         $this->SetTimerInterval('RefreshTimer', $minutes * 60 * 1000);
 
         if (trim($this->ReadPropertyString('CalendarURL')) === '') {
-            $this->SetValue('Status', 'Bitte AVL-Kalender-URL in der Konfiguration eintragen.');
+            // Bereits gespeicherte Termine nicht verwerfen: Auch ohne URL bleibt
+            // der zuletzt erfolgreich geladene Kalender im Dashboard sichtbar.
+            $this->SetValue('Status', 'Keine Kalender-URL konfiguriert. Gespeicherte Termine werden weiter angezeigt.');
             $this->RenderDashboard();
             return;
         }
@@ -87,16 +89,19 @@ class MuellDashboard extends IPSModule
 
         $ics = $this->DownloadCalendar($url);
         if ($ics === false || trim($ics) === '') {
-            $message = 'AVL-Kalender konnte nicht geladen werden.';
+            // Offline-Fallback: Events ist ein persistentes IP-Symcon-Attribut.
+            // Bei Netzwerk-/AVL-Ausfall bleibt der letzte erfolgreiche Stand erhalten.
+            $message = 'AVL-Kalender nicht erreichbar. Letzter gespeicherter Stand wird weiterverwendet.';
             $this->WriteAttributeString('LastError', $message);
-            $this->SetValue('Status', $message . ' Vorhandene Termine bleiben gespeichert.');
+            $this->SetValue('Status', $message);
             $this->RenderDashboard();
             return;
         }
 
         $events = $this->ParseCalendar($ics);
         if (count($events) === 0) {
-            $message = 'Kalender wurde geladen, enthält aber keine erkennbaren Termine.';
+            // Eine leere oder ungewohnt formatierte Antwort darf den Cache nicht löschen.
+            $message = 'Kalenderantwort enthält keine erkennbaren Termine. Letzter gespeicherter Stand bleibt erhalten.';
             $this->WriteAttributeString('LastError', $message);
             $this->SetValue('Status', $message);
             $this->RenderDashboard();
