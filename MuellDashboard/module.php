@@ -19,7 +19,7 @@ class MuellDashboard extends IPSModule
         $this->RegisterPropertyString('CalendarURL', '');
         $this->RegisterPropertyString('LocationLabel', 'Gronau, Schwabstraße 9');
         $this->RegisterPropertyInteger('DisplayDaysBefore', 2);
-        $this->RegisterPropertyInteger('BlinkDaysBefore', 1);
+        $this->RegisterPropertyBoolean('BlinkOnPickupDay', true);
         $this->RegisterPropertyInteger('RefreshMinutes', 360);
 
         $this->RegisterAttributeString('Events', '[]');
@@ -278,7 +278,7 @@ class MuellDashboard extends IPSModule
         }
 
         $displayDays = max(0, min(30, $this->ReadPropertyInteger('DisplayDaysBefore')));
-        $blinkDays = max(0, min($displayDays, $this->ReadPropertyInteger('BlinkDaysBefore')));
+        $blinkOnPickupDay = $this->ReadPropertyBoolean('BlinkOnPickupDay');
         $today = strtotime(date('Y-m-d 00:00:00'));
         $lastDay = $today + ($displayDays * 86400);
 
@@ -324,11 +324,11 @@ class MuellDashboard extends IPSModule
             html,body{width:100px;max-width:100px;margin:0;padding:0;overflow:hidden;background:transparent!important}
             body{background:transparent!important}
             .wrap{width:100px;max-width:100px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;background:transparent}
-            .binitem{width:100px;height:68px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;background:transparent;border:0}
-            .bin-image{display:block;width:48px;height:66px;object-fit:contain;background:transparent}
-            /* Bio und Papier verwenden die grüne Tonne. Das gelbe Bild wird
-               farblich in Grün umgewandelt; dunkle Räder und Konturen bleiben dunkel. */
+            .binitem{width:100px;height:42px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;background:transparent;border:0}
+            .bin-image{display:block;width:auto;height:40px;max-width:40px;object-fit:contain;background:transparent}
+            /* Bio bekommt eine braune Tonne; Papier bleibt grün. */
             .bin-image.green{filter:hue-rotate(62deg) saturate(1.05)}
+            .bin-image.brown{filter:hue-rotate(-24deg) saturate(.72) brightness(.72)}
             .blink{animation:binblink 1s steps(2,start) infinite}
             @keyframes binblink{to{opacity:.28}}
         </style></head><body><div class="wrap">';
@@ -346,7 +346,10 @@ class MuellDashboard extends IPSModule
                 $imageClass = '';
                 if ($type === 'rest' && $blackImage !== '') {
                     $image = $blackImage;
-                } elseif (($type === 'bio' || $type === 'papier') && $yellowImage !== '') {
+                } elseif ($type === 'bio' && $yellowImage !== '') {
+                    $image = $yellowImage;
+                    $imageClass = ' brown';
+                } elseif ($type === 'papier' && $yellowImage !== '') {
                     $image = $yellowImage;
                     $imageClass = ' green';
                 } elseif ($type === 'lvp' && $yellowImage !== '') {
@@ -357,7 +360,7 @@ class MuellDashboard extends IPSModule
                     continue;
                 }
 
-                $blinkClass = $visibleTypes[$type] <= $blinkDays ? ' blink' : '';
+                $blinkClass = ($blinkOnPickupDay && $visibleTypes[$type] === 0) ? ' blink' : '';
                 $html .= '<div class="binitem"><img class="bin-image' . $imageClass . $blinkClass . '" src="' . $image . '" alt=""></div>';
             }
         }
