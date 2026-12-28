@@ -45,6 +45,12 @@ class MuellDashboard extends IPSModule
         $minutes = max(15, min(1440, $this->ReadPropertyInteger('RefreshMinutes')));
         $this->SetTimerInterval('RefreshTimer', $minutes * 60 * 1000);
 
+        // Modulbilder bleiben im Repository. Für HTMLBox/IPSView werden sie
+        // zusätzlich in den lokal vom Symcon-Webserver ausgelieferten user-Ordner kopiert.
+        if (!$this->PublishImagesToWebFront()) {
+            $this->SetValue('Status', 'Tonnenbilder konnten nicht in webfront/user kopiert werden. Bitte Schreibrechte des Symcon-Dienstes prüfen.');
+        }
+
         if (trim($this->ReadPropertyString('CalendarURL')) === '') {
             // Bereits gespeicherte Termine nicht verwerfen: Auch ohne URL bleibt
             // der zuletzt erfolgreich geladene Kalender im Dashboard sichtbar.
@@ -260,19 +266,52 @@ class MuellDashboard extends IPSModule
 
         return 'sonstig';
     }
-    private function ReadBinImageDataUri(string $fileName): string
+    private function PublishImagesToWebFront(): bool
     {
-        $path = __DIR__ . '/media/' . $fileName;
-        if (!is_file($path) || !is_readable($path)) {
-            return '';
+        $kernelDirectory = rtrim(IPS_GetKernelDir(), '/\\');
+        $targetDirectory = $kernelDirectory . DIRECTORY_SEPARATOR . 'webfront'
+            . DIRECTORY_SEPARATOR . 'user' . DIRECTORY_SEPARATOR . 'MuellDashboard';
+
+        if (!is_dir($targetDirectory) && !@mkdir($targetDirectory, 0775, true) && !is_dir($targetDirectory)) {
+            return false;
         }
 
-        $bytes = file_get_contents($path);
-        if ($bytes === false || $bytes === '') {
-            return '';
+        $imageFiles = [
+            'tonne-schwarz.webp',
+            'tonne-braun.webp',
+            'tonne-gruen.webp',
+            'tonne-gelb.webp'
+        ];
+
+        foreach ($imageFiles as $fileName) {
+            $source = __DIR__ . DIRECTORY_SEPARATOR . 'media' . DIRECTORY_SEPARATOR . $fileName;
+            $target = $targetDirectory . DIRECTORY_SEPARATOR . $fileName;
+
+            if (!is_file($source) || !is_readable($source)) {
+                return false;
+            }
+
+            // Nur kopieren, wenn die lokale WebFront-Datei fehlt oder sich geändert hat.
+            if (!is_file($target) || @md5_file($source) !== @md5_file($target)) {
+                if (!@copy($source, $target)) {
+                    return false;
+                }
+            }
         }
 
-        return 'data:image/webp;base64,' . base64_encode($bytes);
+        return true;
+    }
+
+    private function GetBinImageUrl(string $fileName): string
+    {
+        $kernelDirectory = rtrim(IPS_GetKernelDir(), '/\\');
+        $path = $kernelDirectory . DIRECTORY_SEPARATOR . 'webfront'
+            . DIRECTORY_SEPARATOR . 'user' . DIRECTORY_SEPARATOR . 'MuellDashboard'
+            . DIRECTORY_SEPARATOR . $fileName;
+        $version = is_file($path) ? (string)filemtime($path) : '0';
+
+        // Der Symcon-Webserver stellt webfront/user unter /user bereit.
+        return 'user/MuellDashboard/' . rawurlencode($fileName) . '?v=' . $version;
     }
 
     private function RenderDashboard()
@@ -319,8 +358,10 @@ class MuellDashboard extends IPSModule
         // Die echten Bilddateien werden lokal aus dem Modulverzeichnis gelesen
         // und als Data-URI eingebettet. Dadurch benötigt IPSView keinen Zugriff
         // auf einen externen Bildserver.
-        $blackImage = $this->ReadBinImageDataUri('tonne-schwarz.webp');
-        $yellowImage = $this->ReadBinImageDataUri('tonne-gelb.webp');
+        $blackImage = $this->GetBinImageUrl('tonne-schwarz.webp');
+        $brownImage = $this->GetBinImageUrl('tonne-braun.webp');
+        $greenImage = $this->GetBinImageUrl('tonne-gruen.webp');
+        $yellowImage = $this->GetBinImageUrl('tonne-gelb.webp');
 
         $html = '<!doctype html><html lang="de"><head><meta charset="utf-8">';
         $html .= '<meta name="viewport" content="width=device-width, initial-scale=1">';
@@ -331,9 +372,6 @@ class MuellDashboard extends IPSModule
             .wrap{width:100px;max-width:100px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;background:transparent}
             .binitem{width:100px;height:42px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;background:transparent;border:0}
             .bin-image{display:block;width:auto;height:40px;max-width:40px;object-fit:contain;background:transparent}
-            /* Bio bekommt eine braune Tonne; Papier bleibt grün. */
-            .bin-image.green{filter:hue-rotate(62deg) saturate(1.05)}
-            .bin-image.brown{filter:hue-rotate(-24deg) saturate(.72) brightness(.72)}
             .blink{animation:binblink 1s steps(2,start) infinite}
             @keyframes binblink{to{opacity:.28}}
         </style></head><body><div class="wrap">';
@@ -351,12 +389,10 @@ class MuellDashboard extends IPSModule
                 $imageClass = '';
                 if ($type === 'rest' && $blackImage !== '') {
                     $image = $blackImage;
-                } elseif ($type === 'bio' && $yellowImage !== '') {
-                    $image = $yellowImage;
-                    $imageClass = ' brown';
-                } elseif ($type === 'papier' && $yellowImage !== '') {
-                    $image = $yellowImage;
-                    $imageClass = ' green';
+                } elseif ($type === 'bio' && $brownImage !== '') {
+                    $image = $brownImage;
+                } elseif ($type === 'papier' && $greenImage !== '') {
+                    $image = $greenImage;
                 } elseif ($type === 'lvp' && $yellowImage !== '') {
                     $image = $yellowImage;
                 } else {
