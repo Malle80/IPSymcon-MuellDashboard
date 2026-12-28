@@ -6,8 +6,8 @@ Das Modul lädt den individuellen AVL-Abfuhrkalender als iCalendar-Datei (ICS), 
 
 ## Tonnen-Darstellung
 
-- Tonnenbilder werden mit einer Höhe von 40 px angezeigt.
-- Der Hintergrund ist transparent und es werden keine Beschriftungen oder Datumsangaben eingeblendet.
+- Jede Tonne erhält unabhängig von der Anzahl 25 × 40 px und behält ihre Proportionen.
+- Der Hintergrund ist standardmäßig schwarz oder per Checkbox transparent und es werden keine Beschriftungen oder Datumsangaben eingeblendet.
 - Die Bio-Tonne wird braun dargestellt, Papier grün, Restmüll schwarz und LVP/Glas gelb.
 - Optional kann per Checkbox aktiviert werden, dass ein Symbol ausschließlich am eigentlichen Abholtag blinkt.
 
@@ -23,6 +23,6 @@ Die Vorlaufzeit beträgt 0 bis 30 Kalendertage. Das Abrufintervall beträgt 15 b
 
 ## IPSView
 
-Die Variable HTML als transparente HTMLBox mit 100 × 40 px einbinden. Mehrere Tonnen stehen nebeneinander und werden bei Platzmangel proportional verkleinert. Glas und LVP teilen sich ein gelbes Symbol. AnzeigeAktiv steuert die Sichtbarkeit. Der Bildtest über „Alle Tonnen 30 Sekunden anzeigen“ aktiviert die Box vorübergehend auch ohne Termine. Danach gilt wieder die normale Vorlaufzeit.
+Die Variable HTML als HTMLBox mit 100 × 40 px einbinden. Mehrere Tonnen stehen nebeneinander und bleiben gleich groß. Glas und LVP teilen sich ein gelbes Symbol. Bei transparentem Hintergrund bestimmt die darunterliegende IPSView-Fläche die sichtbare Farbe. AnzeigeAktiv steuert die Sichtbarkeit. Der Bildtest über „Alle Tonnen 30 Sekunden anzeigen“ aktiviert die Box vorübergehend auch ohne Termine. Danach gilt wieder die normale Vorlaufzeit.
 
 Anzeigeinfo meldet den nächsten erkannten Termin oder fehlende Bilddateien. Status und LetzteAktualisierung zeigen das Ergebnis des Kalenderabrufs und den letzten erfolgreichen Abruf an.

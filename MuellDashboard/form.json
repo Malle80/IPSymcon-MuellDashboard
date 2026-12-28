@@ -18,6 +18,11 @@
             "caption": "Tonnensymbol am Abholtag blinken lassen"
         },
         {
+            "type": "CheckBox",
+            "name": "TransparentBackground",
+            "caption": "Transparenter Hintergrund (aus = schwarz)"
+        },
+        {
             "type": "NumberSpinner",
             "name": "RefreshMinutes",
             "caption": "Kalender aktualisieren (Minuten)",
