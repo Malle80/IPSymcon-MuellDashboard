@@ -2,11 +2,11 @@
 
 Autor: **Malle**
 
-Das Modul lädt den individuellen AVL-Abfuhrkalender als iCalendar-Datei (ICS), zeigt die anstehenden Tonnen in einer HTMLBox an und stellt eine Boolean-Variable bereit, mit der IPSView die HTMLBox ein- oder ausblenden kann.
+Das Modul lädt den individuellen AVL-Abfuhrkalender als iCalendar-Datei (ICS), zeigt die anstehenden Tonnen in zwei HTMLBoxen an und stellt eine Boolean-Variable bereit, mit der IPSView beide HTMLBoxen ein- oder ausblenden kann.
 
 ## Tonnen-Darstellung
 
-- Jede Tonne ist maximal 22 px breit und bleibt in ihrem 25 × 40 px großen Bereich zentriert. Die HTML-Seite selbst ist rahmenlos.
+- Jede Tonne ist in der kleinen Ansicht maximal 22 px und in der großen maximal 88 px breit. Die HTML-Seite selbst ist rahmenlos.
 - Der Hintergrund ist standardmäßig schwarz oder per Checkbox transparent und es werden keine Beschriftungen oder Datumsangaben eingeblendet.
 - Die Bio-Tonne wird braun dargestellt, Papier grün, Restmüll schwarz und LVP/Glas gelb.
 - Optional kann per Checkbox aktiviert werden, dass ein Symbol ausschließlich am Abholtag sanft pulsiert. Es bleibt durchgehend sichtbar und wechselt zwischen 78 % und 100 % seiner Größe. Ein Zyklus dauert 2,4 Sekunden. Die Räder bleiben auf derselben Höhe.
@@ -23,6 +23,6 @@ Die Vorlaufzeit beträgt 0 bis 30 Kalendertage. Das Abrufintervall beträgt 15 b
 
 ## IPSView
 
-Die Variable HTML als HTMLBox mit 100 × 40 px einbinden. Mehrere Tonnen stehen nebeneinander und bleiben gleich groß. Glas und LVP teilen sich ein gelbes Symbol. Bei transparentem Hintergrund bestimmt die darunterliegende IPSView-Fläche die sichtbare Farbe. AnzeigeAktiv steuert die Sichtbarkeit. Der Bildtest über „Alle Tonnen 30 Sekunden anzeigen“ aktiviert die Box vorübergehend auch ohne Termine. Danach gilt wieder die normale Vorlaufzeit.
+In IPSView `HTML` mit 100 × 40 px oder `HTMLGross` (MüllDashboard groß) mit 400 × 160 px als HTMLBox einbinden. Beide Ansichten lassen sich gleichzeitig verwenden und teilen sich Termine, Einstellungen und `AnzeigeAktiv`. Mehrere Tonnen stehen nebeneinander und bleiben gleich groß. Glas und LVP teilen sich ein gelbes Symbol. Bei transparentem Hintergrund bestimmt die darunterliegende IPSView-Fläche die sichtbare Farbe. AnzeigeAktiv steuert die Sichtbarkeit. Der Bildtest über „Alle Tonnen 30 Sekunden anzeigen“ aktiviert die Box vorübergehend auch ohne Termine. Danach gilt wieder die normale Vorlaufzeit.
 
 Anzeigeinfo meldet den nächsten erkannten Termin oder fehlende Bilddateien. Status und LetzteAktualisierung zeigen das Ergebnis des Kalenderabrufs und den letzten erfolgreichen Abruf an.
