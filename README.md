@@ -6,6 +6,11 @@ Das Modul lädt den individuellen AVL-Abfuhrkalender als iCalendar-Datei (ICS), 
 
 ## Tonnen-Darstellung
 
+- Tonnenbilder werden mit einer Höhe von 40 px angezeigt.
+- Der Hintergrund ist transparent und es werden keine Beschriftungen oder Datumsangaben eingeblendet.
+- Die Bio-Tonne wird braun dargestellt, Papier grün, Restmüll schwarz und LVP/Glas gelb.
+- Optional kann per Checkbox aktiviert werden, dass ein Symbol ausschließlich am eigentlichen Abholtag blinkt.
+
 Die HTMLBox verwendet freigestellte, realistische 3D-Tonnenbilder aus dem lokalen Modulordner. Die Bilder werden als Data-URI eingebettet; für die Anzeige in IPSView ist kein externer Bildserver nötig. Die Darstellung bleibt transparent, ohne Datumsangaben und ohne Beschriftungen.
 
 Die Symbole verwenden die gewünschte Farbzuordnung:
@@ -49,7 +54,7 @@ Das Modul wandelt einen `webcal://`-Link automatisch in HTTPS um und ruft den Ka
 - **AVL-Kalender-URL:** individueller ICS-/webcal-Link der AVL
 - **Standortanzeige:** Text oberhalb der Tonnen
 - **Tonnensymbol anzeigen (Tage vorher):** z. B. 2
-- **Blinken ab (Tage vorher):** z. B. 1
+- **Tonnensymbol am Abholtag blinken lassen:** Checkbox; blinkt nur am Abfuhrtag, nicht an den Vortagen.
 - **Kalender aktualisieren (Minuten):** z. B. 360
 
 Beispiel mit den Standardwerten: Das Symbol erscheint zwei Tage vor der Leerung. Ab dem Vortag und am Abfuhrtag blinkt es.
