@@ -301,12 +301,11 @@ class MuellDashboard extends IPSModule
         $html .= '<style>
             *{box-sizing:border-box}
             html,body{width:100px;max-width:100px;margin:0;padding:0;overflow:hidden;background:transparent;color:#f5f5f5;font-family:Arial,sans-serif}
-            .wrap{width:100px;max-width:100px;display:flex;flex-direction:column;gap:5px;padding:2px}
-            .binitem{width:96px;min-height:44px;display:flex;align-items:center;gap:9px;padding:3px 6px;border-radius:8px;background:rgba(35,35,35,.92);border:1px solid rgba(255,255,255,.09)}
-            .bin{position:relative;flex:0 0 25px;width:25px;height:35px;border-radius:4px 4px 6px 6px;background:var(--bin);box-shadow:inset -5px 0 0 rgba(0,0,0,.17)}
-            .bin:before{content:"";position:absolute;left:-3px;top:-5px;width:31px;height:5px;border-radius:3px;background:var(--lid)}
-            .bin:after{content:"";position:absolute;left:7px;top:7px;width:3px;height:21px;border-radius:2px;background:rgba(255,255,255,.4);box-shadow:8px 0 0 rgba(255,255,255,.28)}
-            .label{font-size:11px;font-weight:600;white-space:normal;line-height:1.15}
+            .wrap{width:100px;max-width:100px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:2px;background:transparent}
+            .binitem{width:100px;height:64px;display:flex;align-items:center;justify-content:center;padding:2px;background:transparent;border:0}
+            .bin{position:relative;flex:0 0 42px;width:42px;height:54px;border-radius:5px 5px 8px 8px;background:var(--bin);box-shadow:inset -7px 0 0 rgba(0,0,0,.18),0 2px 3px rgba(0,0,0,.18)}
+            .bin:before{content:"";position:absolute;left:-4px;top:-6px;width:50px;height:7px;border-radius:4px;background:var(--lid)}
+            .bin:after{content:"";position:absolute;left:12px;top:12px;width:4px;height:32px;border-radius:2px;background:rgba(255,255,255,.35);box-shadow:12px 0 0 rgba(255,255,255,.22)}
             .bio{--bin:#238b45;--lid:#43b765}
             .papier{--bin:#238b45;--lid:#43b765}
             .rest{--bin:#17191c;--lid:#35383d}
@@ -315,21 +314,12 @@ class MuellDashboard extends IPSModule
             .sonstig{--bin:#72777d;--lid:#969ba0}
             .blink{animation:binblink 1s steps(2,start) infinite}
             @keyframes binblink{to{opacity:.28}}
-            .empty{width:96px;padding:7px;border-radius:8px;background:rgba(35,35,35,.82);font-size:10px;line-height:1.25;opacity:.75}
+            .empty{display:none}
         </style></head><body><div class="wrap">';
 
-        if (count($visibleTypes) === 0) {
-            $html .= '<div class="empty">Keine Tonne fällig</div>';
-        } else {
-            $typeLabels = [
-                'rest' => 'Restmüll',
-                'bio' => 'Bio',
-                'papier' => 'Papier',
-                'lvp' => 'LVP / Glas',
-                'schadstoff' => 'Schadstoff',
-                'sonstig' => 'Sonstiges'
-            ];
-
+        // Nur Tonnenbilder darstellen, ohne Text oder zusätzliche Karten.
+        // Bei keinem anstehenden Termin bleibt die HTMLBox transparent und leer.
+        if (count($visibleTypes) > 0) {
             // Feste Reihenfolge; jedes Symbol erscheint nur einmal.
             $order = ['rest', 'bio', 'papier', 'lvp', 'schadstoff', 'sonstig'];
             foreach ($order as $type) {
@@ -338,8 +328,7 @@ class MuellDashboard extends IPSModule
                 }
 
                 $blinkClass = $visibleTypes[$type] <= $blinkDays ? ' blink' : '';
-                $label = $typeLabels[$type] ?? 'Sonstiges';
-                $html .= '<div class="binitem"><div class="bin ' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . $blinkClass . '"></div><div class="label">' . $label . '</div></div>';
+                $html .= '<div class="binitem"><div class="bin ' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . $blinkClass . '"></div></div>';
             }
         }
 
