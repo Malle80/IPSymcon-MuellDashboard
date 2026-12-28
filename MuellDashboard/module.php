@@ -318,9 +318,10 @@ class MuellDashboard extends IPSModule
         }
         $background = $this->ReadPropertyBoolean('TransparentBackground') ? 'transparent' : '#000';
         $html = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+            html,body,img{border:0!important;outline:none!important;box-shadow:none!important;border-radius:0!important}
             html,body{margin:0;padding:0;overflow:hidden;background:' . $background . '!important}
             body{display:flex;width:100px;max-width:100%;height:40px;justify-content:center;align-items:center}
-            img{display:block;flex:0 0 25px;width:25px;min-width:25px;background:transparent!important;height:40px;object-fit:contain}
+            img{display:block;flex:0 0 25px;width:25px;min-width:25px;background:transparent!important;height:40px;object-fit:contain;transform:scaleX(.88)}
             .fade{animation:binfade 2.4s ease-in-out infinite}
             @keyframes binfade{0%,100%{opacity:1}50%{opacity:.15}}
         </style></head><body>' . $icons . '</body></html>';

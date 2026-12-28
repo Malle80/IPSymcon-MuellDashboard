@@ -6,7 +6,7 @@ Das Modul lädt den individuellen AVL-Abfuhrkalender als iCalendar-Datei (ICS), 
 
 ## Tonnen-Darstellung
 
-- Jede Tonne erhält unabhängig von der Anzahl 25 × 40 px und behält ihre Proportionen.
+- Jede Tonne ist 22 px breit und bleibt in ihrem 25 × 40 px großen Bereich zentriert. Die HTML-Seite selbst ist rahmenlos.
 - Der Hintergrund ist standardmäßig schwarz oder per Checkbox transparent und es werden keine Beschriftungen oder Datumsangaben eingeblendet.
 - Die Bio-Tonne wird braun dargestellt, Papier grün, Restmüll schwarz und LVP/Glas gelb.
 - Optional kann per Checkbox aktiviert werden, dass ein Symbol ausschließlich am Abholtag alle 2,4 Sekunden sanft aus- und wieder eingeblendet wird.
