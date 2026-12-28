@@ -1,0 +1,15 @@
+{
+    "id": "{A9F3276B-5E48-4AE7-9AD3-3C2E8E173B41}",
+    "name": "MuellDashboard",
+    "type": 3,
+    "vendor": "Malle",
+    "aliases": [
+        "MüllDashboard",
+        "AVL Müllkalender"
+    ],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "MUELL",
+    "url": "https://github.com/Malle80/IPSymcon-MuellDashboard"
+}
