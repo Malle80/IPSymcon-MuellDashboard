@@ -1,0 +1,42 @@
+{
+    "elements": [
+        {
+            "type": "ValidationTextBox",
+            "name": "CalendarURL",
+            "caption": "AVL-Kalender-URL (webcal oder https)"
+        },
+        {
+            "type": "ValidationTextBox",
+            "name": "LocationLabel",
+            "caption": "Standortanzeige",
+            "default": "Gronau, Schwabstraße 9"
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "DisplayDaysBefore",
+            "caption": "Tonnensymbol anzeigen (Tage vorher)",
+            "minimum": 0,
+            "maximum": 30
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "BlinkDaysBefore",
+            "caption": "Blinken ab (Tage vorher)",
+            "minimum": 0,
+            "maximum": 30
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "RefreshMinutes",
+            "caption": "Kalender aktualisieren (Minuten)",
+            "minimum": 15,
+            "maximum": 1440
+        },
+        {
+            "type": "Label",
+            "caption": "Die AVL-Kalender-URL einmalig im AVL-Kundenportal für Oberstenfeld, Schwabstraße 9 erzeugen: Abfuhrtermine auswählen, Jahresübersicht 2027 wählen und anschließend „URL anzeigen“ bzw. Kalenderdatei abonnieren. Den webcal-Link hier einfügen. Das Modul lädt den Kalender danach automatisch."
+        }
+    ],
+    "actions": [],
+    "status": []
+}
