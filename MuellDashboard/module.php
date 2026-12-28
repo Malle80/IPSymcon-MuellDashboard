@@ -311,7 +311,7 @@ class MuellDashboard extends IPSModule
         $version = is_file($path) ? (string)filemtime($path) : '0';
 
         // Der Symcon-Webserver stellt webfront/user unter /user bereit.
-        return 'user/MuellDashboard/' . rawurlencode($fileName) . '?v=' . $version;
+        return '/user/MuellDashboard/' . rawurlencode($fileName) . '?v=' . $version;
     }
 
     private function RenderDashboard()
