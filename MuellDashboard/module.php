@@ -340,7 +340,7 @@ class MuellDashboard extends IPSModule
             body{display:flex;width:' . $width . 'px;max-width:100%;column-gap:' . $gap . 'px;height:4rem;justify-content:center;align-items:center}
             .bins{display:flex;align-items:center;justify-content:center;column-gap:inherit;flex:none}
             .bins:empty{display:none}
-            .pickup{flex:none;text-align:center;color:white;font:18px/1.3 Arial,sans-serif;white-space:nowrap;text-shadow:0 1px 3px #000}
+            .pickup{order:-1;flex:none;text-align:center;color:white;font:18px/1.3 Arial,sans-serif;white-space:nowrap;text-shadow:0 1px 3px #000}
             .pickup strong{display:block;font-size:30px}
             img{display:block;flex:0 0 2.5rem;width:2.5rem;min-width:2.5rem;background:transparent!important;height:3rem;object-fit:fill;transform:scaleX(.88);transform-origin:50% calc(100% - 0.1rem)}
             /* Das gelbe WebP hat oben mehr transparenten Rand (8 von 47 px). */
