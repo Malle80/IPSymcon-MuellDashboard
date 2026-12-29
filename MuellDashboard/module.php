@@ -319,19 +319,28 @@ class MuellDashboard extends IPSModule
         }
         $background = $this->ReadPropertyBoolean('TransparentBackground') ? 'transparent' : '#000';
         $this->SetValue('HTML', $this->BuildBox($icons, $background, 10, 100, 0));
-        $this->SetValue('HTMLGross', $this->BuildBox($icons, $background, 20, 300, 32));
+        $large = '<div class="bins">' . $icons . '</div>';
+        if ($next !== null) {
+            $timestamp = strtotime($next);
+            $weekday = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][date('w', $timestamp)];
+            $large .= '<div class="pickup">Nächste Abholung<strong>' . $weekday . ', ' . date('d.m.Y', $timestamp) . '</strong></div>';
+        }
+        $this->SetValue('HTMLGross', $this->BuildBox($large, $background, 20, 600, 32));
         $this->SetValue('AnzeigeAktiv', $icons !== '');
         $info = $preview ? 'Bildtest für 30 Sekunden' : ($next ? 'Nächste Abholung am ' . date('d.m.Y', strtotime($next)) : 'Keine kommenden Tonnen im Speicher');
         $this->SetValue('AnzeigeInfo', $missing ? 'Bild fehlt oder defekt: ' . implode(', ', $missing) : $info);
     }
 
-    private function BuildBox(string $icons, string $background, int $unit, int $width, int $gap): string
+    private function BuildBox(string $content, string $background, int $unit, int $width, int $gap): string
     {
         return '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
             html{font-size:' . $unit . 'px}
             html,body,img{border:0!important;outline:none!important;box-shadow:none!important;border-radius:0!important}
             html,body{margin:0;padding:0;overflow:hidden;background:' . $background . '!important}
             body{display:flex;width:' . $width . 'px;max-width:100%;column-gap:' . $gap . 'px;height:4rem;justify-content:center;align-items:center}
+            .bins{display:flex;align-items:center;justify-content:center;column-gap:inherit;flex:0 0 300px}
+            .pickup{flex:0 0 268px;color:white;font:18px/1.3 Arial,sans-serif;white-space:nowrap;text-shadow:0 1px 3px #000}
+            .pickup strong{display:block;font-size:30px}
             img{display:block;flex:0 0 2.5rem;width:2.5rem;min-width:2.5rem;background:transparent!important;height:3rem;object-fit:fill;transform:scaleX(.88);transform-origin:50% calc(100% - 0.1rem)}
             /* Das gelbe WebP hat oben mehr transparenten Rand (8 von 47 px). */
             img[data-bin="lvp"]{height:3.5rem;position:relative;top:-0.25rem}
@@ -340,6 +349,6 @@ class MuellDashboard extends IPSModule
                 0%,100%{transform:scaleX(.88) scale(1)}
                 50%{transform:scaleX(.88) scale(.78)}
             }
-        </style></head><body>' . $icons . '</body></html>';
+        </style></head><body>' . $content . '</body></html>';
     }
 }
