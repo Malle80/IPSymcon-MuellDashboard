@@ -21,6 +21,8 @@ class MuellDashboard extends IPSModule
         $this->RegisterPropertyString('CalendarURL', '');
         $this->RegisterPropertyString('LocationLabel', '');
         $this->RegisterPropertyInteger('DisplayDaysBefore', 2);
+        // Beim ersten Registrieren den bisherigen Vorlauf übernehmen.
+        $this->RegisterPropertyInteger('DisplayDaysBeforeLarge', $this->ReadPropertyInteger('DisplayDaysBefore'));
         $this->RegisterPropertyBoolean('BlinkOnPickupDay', true);
         $this->RegisterPropertyInteger('RefreshMinutes', 360);
 
@@ -31,6 +33,7 @@ class MuellDashboard extends IPSModule
         $this->RegisterVariableString('HTML', 'MüllDashboard', '~HTMLBox', 10);
         $this->RegisterVariableString('HTMLGross', 'MüllDashboard groß', '~HTMLBox', 11);
         $this->RegisterVariableBoolean('AnzeigeAktiv', 'Tonnensymbol sichtbar', '~Switch', 20);
+        $this->RegisterVariableBoolean('AnzeigeAktivGross', 'Tonnensymbol sichtbar (groß)', '~Switch', 21);
         $this->RegisterVariableString('LetzteAktualisierung', 'Letzte Aktualisierung', '', 30);
         $this->RegisterVariableString('AnzeigeInfo', 'Anzeigeinfo', '', 50);
         $this->RegisterVariableString('Status', 'Status', '', 40);
@@ -283,8 +286,10 @@ class MuellDashboard extends IPSModule
         $this->SetTimerInterval('DisplayTimer', $preview ? 30000 : max(1, strtotime('tomorrow') - time()) * 1000);
         $events = json_decode($this->ReadAttributeString('Events'), true);
         $days = max(0, min(30, $this->ReadPropertyInteger('DisplayDaysBefore')));
+        $largeDays = max(0, min(30, $this->ReadPropertyInteger('DisplayDaysBeforeLarge')));
         $today = date('Ymd');
         $until = date('Ymd', strtotime('+' . $days . ' days'));
+        $largeUntil = date('Ymd', strtotime('+' . $largeDays . ' days'));
         $visible = [];
         $next = null;
         foreach (is_array($events) ? $events : [] as $event) {
@@ -297,12 +302,13 @@ class MuellDashboard extends IPSModule
                 continue;
             }
             $next = min($next ?? $date, $date);
-            if ($date <= $until) {
+            if ($date <= max($until, $largeUntil)) {
                 $visible[$type] = min($visible[$type] ?? $date, $date);
             }
         }
 
         $icons = '';
+        $largeIcons = '';
         $missing = [];
         foreach (self::BINS as $type => $color) {
             if (!$preview && !isset($visible[$type])) {
@@ -315,11 +321,17 @@ class MuellDashboard extends IPSModule
                 continue;
             }
             $pulse = !$preview && $visible[$type] === $today && $this->ReadPropertyBoolean('BlinkOnPickupDay');
-            $icons .= '<img class="' . ($pulse ? 'pulse' : '') . '" data-bin="' . $type . '" alt="" src="data:image/webp;base64,' . base64_encode($bytes) . '">';
+            $icon = '<img class="' . ($pulse ? 'pulse' : '') . '" data-bin="' . $type . '" alt="" src="data:image/webp;base64,' . base64_encode($bytes) . '">';
+            if ($preview || $visible[$type] <= $until) {
+                $icons .= $icon;
+            }
+            if ($preview || $visible[$type] <= $largeUntil) {
+                $largeIcons .= $icon;
+            }
         }
         $background = $this->ReadPropertyBoolean('TransparentBackground') ? 'transparent' : '#000';
         $this->SetValue('HTML', $this->BuildBox($icons, $background, 10, 100, 0));
-        $large = '<div class="bins">' . $icons . '</div>';
+        $large = '<div class="bins">' . $largeIcons . '</div>';
         if ($next !== null) {
             $timestamp = strtotime($next);
             $weekday = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][date('w', $timestamp)];
@@ -327,6 +339,7 @@ class MuellDashboard extends IPSModule
         }
         $this->SetValue('HTMLGross', $this->BuildBox($large, $background, 20, 600, 32));
         $this->SetValue('AnzeigeAktiv', $icons !== '');
+        $this->SetValue('AnzeigeAktivGross', $largeIcons !== '');
         $info = $preview ? 'Bildtest für 30 Sekunden' : ($next ? 'Nächste Abholung am ' . date('d.m.Y', strtotime($next)) : 'Keine kommenden Tonnen im Speicher');
         $this->SetValue('AnzeigeInfo', $missing ? 'Bild fehlt oder defekt: ' . implode(', ', $missing) : $info);
     }

@@ -8,7 +8,14 @@
         {
             "type": "NumberSpinner",
             "name": "DisplayDaysBefore",
-            "caption": "Tonnensymbol anzeigen (Tage vorher)",
+            "caption": "Kleine HTMLBox – Tonnensymbol anzeigen (Tage vorher)",
+            "minimum": 0,
+            "maximum": 30
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "DisplayDaysBeforeLarge",
+            "caption": "Große HTMLBox – Tonnensymbol anzeigen (Tage vorher)",
             "minimum": 0,
             "maximum": 30
         },
