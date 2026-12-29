@@ -23,6 +23,6 @@ Die Vorlaufzeit beträgt 0 bis 30 Kalendertage. Das Abrufintervall beträgt 15 b
 
 ## IPSView
 
-In IPSView `HTML` mit 100 × 40 px oder `HTMLGross` (MüllDashboard groß) mit 200 × 80 px als HTMLBox einbinden. Beide Ansichten lassen sich gleichzeitig verwenden und teilen sich Termine, Einstellungen und `AnzeigeAktiv`. Mehrere Tonnen stehen nebeneinander und bleiben gleich groß. Glas und LVP teilen sich ein gelbes Symbol. Bei transparentem Hintergrund bestimmt die darunterliegende IPSView-Fläche die sichtbare Farbe. AnzeigeAktiv steuert die Sichtbarkeit. Der Bildtest über „Alle Tonnen 30 Sekunden anzeigen“ aktiviert die Box vorübergehend auch ohne Termine. Danach gilt wieder die normale Vorlaufzeit.
+In IPSView `HTML` mit 100 × 40 px oder `HTMLGross` (MüllDashboard groß) mit 300 × 80 px als HTMLBox einbinden. Beide Ansichten lassen sich gleichzeitig verwenden und teilen sich Termine, Einstellungen und `AnzeigeAktiv`. In der großen Ansicht liegen zwischen den Tonnenfeldern 32 px Abstand. Die Gruppe bleibt mittig. Glas und LVP teilen sich ein gelbes Symbol. Bei transparentem Hintergrund bestimmt die darunterliegende IPSView-Fläche die sichtbare Farbe. AnzeigeAktiv steuert die Sichtbarkeit. Der Bildtest über „Alle Tonnen 30 Sekunden anzeigen“ aktiviert die Box vorübergehend auch ohne Termine. Danach gilt wieder die normale Vorlaufzeit.
 
 Anzeigeinfo meldet den nächsten erkannten Termin oder fehlende Bilddateien. Status und LetzteAktualisierung zeigen das Ergebnis des Kalenderabrufs und den letzten erfolgreichen Abruf an.

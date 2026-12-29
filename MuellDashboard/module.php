@@ -318,20 +318,20 @@ class MuellDashboard extends IPSModule
             $icons .= '<img class="' . ($pulse ? 'pulse' : '') . '" data-bin="' . $type . '" alt="" src="data:image/webp;base64,' . base64_encode($bytes) . '">';
         }
         $background = $this->ReadPropertyBoolean('TransparentBackground') ? 'transparent' : '#000';
-        $this->SetValue('HTML', $this->BuildBox($icons, $background, 10));
-        $this->SetValue('HTMLGross', $this->BuildBox($icons, $background, 20));
+        $this->SetValue('HTML', $this->BuildBox($icons, $background, 10, 100, 0));
+        $this->SetValue('HTMLGross', $this->BuildBox($icons, $background, 20, 300, 32));
         $this->SetValue('AnzeigeAktiv', $icons !== '');
         $info = $preview ? 'Bildtest für 30 Sekunden' : ($next ? 'Nächste Abholung am ' . date('d.m.Y', strtotime($next)) : 'Keine kommenden Tonnen im Speicher');
         $this->SetValue('AnzeigeInfo', $missing ? 'Bild fehlt oder defekt: ' . implode(', ', $missing) : $info);
     }
 
-    private function BuildBox(string $icons, string $background, int $unit): string
+    private function BuildBox(string $icons, string $background, int $unit, int $width, int $gap): string
     {
         return '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
             html{font-size:' . $unit . 'px}
             html,body,img{border:0!important;outline:none!important;box-shadow:none!important;border-radius:0!important}
             html,body{margin:0;padding:0;overflow:hidden;background:' . $background . '!important}
-            body{display:flex;width:10rem;max-width:100%;height:4rem;justify-content:center;align-items:center}
+            body{display:flex;width:' . $width . 'px;max-width:100%;column-gap:' . $gap . 'px;height:4rem;justify-content:center;align-items:center}
             img{display:block;flex:0 0 2.5rem;width:2.5rem;min-width:2.5rem;background:transparent!important;height:3rem;object-fit:fill;transform:scaleX(.88);transform-origin:50% calc(100% - 0.1rem)}
             /* Das gelbe WebP hat oben mehr transparenten Rand (8 von 47 px). */
             img[data-bin="lvp"]{height:3.5rem;position:relative;top:-0.25rem}
